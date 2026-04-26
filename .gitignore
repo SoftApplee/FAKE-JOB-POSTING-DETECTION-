@@ -1,0 +1,13 @@
+.DS_Store
+__pycache__/
+*.pyc
+
+venv/
+.venv/
+
+results/checkpoint-*/
+results/runs/
+
+my_trained_model/model.safetensors
+
+fake_job_postings.csv

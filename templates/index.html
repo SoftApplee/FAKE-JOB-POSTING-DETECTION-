@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fake Job Detection</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <main class="page">
+        <section class="hero">
+            <div class="hero-copy">
+                <p class="eyebrow">Fake Job Detection using NLP and BERT</p>
+                <h1>Detect suspicious job postings with your fine-tuned model.</h1>
+                <p class="intro">
+                    This demo uses a trained transformer classifier to analyze job text,
+                    estimate fraud risk, and support quick screening of recruitment content.
+                </p>
+                <div class="hero-points">
+                    <span>Fine-tuned BERT classifier</span>
+                    <span>Single text prediction</span>
+                    <span>Interactive review demo</span>
+                </div>
+            </div>
+        </section>
+
+        <section class="workspace">
+            <section class="card">
+                <div class="section-heading">
+                    <div>
+                        <p class="section-tag">Interactive Demo</p>
+                        <h2>Analyze a single job posting</h2>
+                    </div>
+                    <p class="section-note">Use sample examples or paste your own posting text.</p>
+                </div>
+
+                <div class="samples">
+                    {% for sample in sample_texts %}
+                    <button class="sample-button" type="button" data-sample="{{ sample.text|e }}">{{ sample.title }}</button>
+                    {% endfor %}
+                </div>
+
+                <form method="post" class="stack">
+                    <label for="job_text">Job Posting Text</label>
+                    <div class="action-row">
+                        <button class="ghost-button" type="button" id="load-random">Random sample</button>
+                        <button class="ghost-button" type="button" id="clear-text">Clear text</button>
+                        <button class="ghost-button" type="button" id="insert-real">Insert legit style</button>
+                        <button class="ghost-button" type="button" id="insert-fake">Insert scam style</button>
+                    </div>
+                    <textarea
+                        id="job_text"
+                        name="job_text"
+                        rows="12"
+                        placeholder="Paste title, description, requirements, or a full job posting here..."
+                    >{{ text }}</textarea>
+                    <div class="text-stats">
+                        <span><strong id="word-count">0</strong> words</span>
+                        <span><strong id="char-count">0</strong> characters</span>
+                        <span><strong id="risk-count">0</strong> scam cues</span>
+                    </div>
+                    <button type="submit" class="primary-button">Analyze Posting</button>
+                </form>
+            </section>
+
+            <aside class="card side-panel">
+                <div class="section-heading compact">
+                    <div>
+                        <p class="section-tag">Scenario Builder</p>
+                        <h2>Build a test posting</h2>
+                    </div>
+                </div>
+
+                <div class="builder-grid">
+                    <label for="role-select">Role focus</label>
+                    <select id="role-select">
+                        <option value="Software Engineer">Software Engineer</option>
+                        <option value="Data Analyst">Data Analyst</option>
+                        <option value="HR Executive">HR Executive</option>
+                        <option value="Marketing Associate">Marketing Associate</option>
+                    </select>
+
+                    <label for="tone-select">Posting tone</label>
+                    <select id="tone-select">
+                        <option value="professional">Professional</option>
+                        <option value="neutral">Neutral</option>
+                        <option value="urgent">Urgent</option>
+                        <option value="promotional">Promotional</option>
+                    </select>
+
+                    <label for="location-select">Work setup</label>
+                    <select id="location-select">
+                        <option value="onsite">On-site</option>
+                        <option value="hybrid">Hybrid</option>
+                        <option value="remote">Remote</option>
+                    </select>
+                </div>
+
+                <div class="checklist">
+                    <label><input type="checkbox" value="salary"> Add unrealistic salary</label>
+                    <label><input type="checkbox" value="no_experience"> Add no-experience claim</label>
+                    <label><input type="checkbox" value="instant"> Add instant joining</label>
+                    <label><input type="checkbox" value="whatsapp"> Add WhatsApp/Telegram contact</label>
+                </div>
+
+                <div class="builder-actions">
+                    <button class="primary-button" type="button" id="build-posting">Build sample</button>
+                    <button class="ghost-button" type="button" id="use-safe-preset">Safe preset</button>
+                    <button class="ghost-button" type="button" id="use-risky-preset">Risky preset</button>
+                </div>
+
+                <div class="section-heading compact history-heading">
+                    <div>
+                        <p class="section-tag">Recent Activity</p>
+                        <h2>Prediction history</h2>
+                    </div>
+                </div>
+
+                {% if recent_predictions %}
+                    <div class="history-list">
+                        {% for item in recent_predictions %}
+                        <article class="history-item {{ item.tone }}">
+                            <strong>{{ item.label }}</strong>
+                            <p>{{ item.text }}</p>
+                        </article>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p class="empty-state">Your recent predictions will appear here after analysis.</p>
+                {% endif %}
+            </aside>
+        </section>
+
+        {% if error %}
+        <section class="card alert error">
+            <h2>Issue</h2>
+            <p>{{ error }}</p>
+        </section>
+        {% endif %}
+
+        {% if result %}
+        <section class="card result {{ result.tone }}">
+            <div class="result-header">
+                <div>
+                    <p class="section-tag">Prediction Result</p>
+                    <h2>{{ result.label }}</h2>
+                    <p>{{ result.summary }}</p>
+                </div>
+                <div class="confidence-ring">
+                    <span>Confidence</span>
+                    <strong>{{ result.dominant_confidence }}%</strong>
+                </div>
+            </div>
+
+            <div class="scores">
+                <div class="score">
+                    <span>Real confidence</span>
+                    <strong>{{ result.real_confidence }}%</strong>
+                </div>
+                <div class="score">
+                    <span>Fake confidence</span>
+                    <strong>{{ result.fake_confidence }}%</strong>
+                </div>
+                <div class="score recommendation">
+                    <span>Recommendation</span>
+                    <strong>{{ result.recommendation }}</strong>
+                </div>
+            </div>
+        </section>
+        {% endif %}
+    </main>
+
+    <script>
+        const textarea = document.getElementById("job_text");
+        const sampleButtons = document.querySelectorAll(".sample-button");
+        const clearButton = document.getElementById("clear-text");
+        const randomButton = document.getElementById("load-random");
+        const realButton = document.getElementById("insert-real");
+        const fakeButton = document.getElementById("insert-fake");
+        const buildButton = document.getElementById("build-posting");
+        const safePresetButton = document.getElementById("use-safe-preset");
+        const riskyPresetButton = document.getElementById("use-risky-preset");
+        const wordCount = document.getElementById("word-count");
+        const charCount = document.getElementById("char-count");
+        const riskCount = document.getElementById("risk-count");
+        const roleSelect = document.getElementById("role-select");
+        const toneSelect = document.getElementById("tone-select");
+        const locationSelect = document.getElementById("location-select");
+        const cueCheckboxes = document.querySelectorAll(".checklist input[type='checkbox']");
+
+        const riskKeywords = [
+            "earn",
+            "weekly",
+            "whatsapp",
+            "telegram",
+            "no experience",
+            "urgent",
+            "immediate",
+            "limited seats",
+            "instant",
+            "work from home"
+        ];
+
+        const updateStats = () => {
+            const value = textarea.value.trim();
+            const words = value ? value.split(/\s+/).length : 0;
+            const lowered = value.toLowerCase();
+            const cues = riskKeywords.filter((keyword) => lowered.includes(keyword)).length;
+
+            wordCount.textContent = words;
+            charCount.textContent = textarea.value.length;
+            riskCount.textContent = cues;
+        };
+
+        const setText = (value) => {
+            textarea.value = value;
+            textarea.focus();
+            updateStats();
+        };
+
+        sampleButtons.forEach((button) => {
+            button.addEventListener("click", () => {
+                setText(button.dataset.sample);
+            });
+        });
+
+        clearButton.addEventListener("click", () => setText(""));
+
+        randomButton.addEventListener("click", () => {
+            const randomSample = sampleButtons[Math.floor(Math.random() * sampleButtons.length)];
+            setText(randomSample.dataset.sample);
+        });
+
+        realButton.addEventListener("click", () => {
+            setText("We are hiring a Business Analyst with 2+ years of experience in SQL, stakeholder communication, and reporting. This is a full-time hybrid role with a structured interview process and employee benefits.");
+        });
+
+        fakeButton.addEventListener("click", () => {
+            setText("Earn $4000 weekly from home with no experience. Immediate joining, direct Telegram interview, and guaranteed selection for limited candidates.");
+        });
+
+        const buildPosting = () => {
+            const role = roleSelect.value;
+            const tone = toneSelect.value;
+            const location = locationSelect.value;
+            const cues = Array.from(cueCheckboxes).filter((box) => box.checked).map((box) => box.value);
+
+            let intro = `We are hiring a ${role} for a ${location} position.`;
+            let body = "Candidates should communicate clearly and handle core responsibilities with consistency.";
+            let style = "This is a full-time opportunity with a structured application process.";
+
+            if (tone === "professional") {
+                body = `Candidates should have relevant experience, technical knowledge, and the ability to collaborate across teams.`;
+                style = "The selection process includes screening, interview rounds, and formal onboarding.";
+            } else if (tone === "urgent") {
+                style = "Urgent hiring is in progress and shortlisted candidates will be contacted quickly.";
+            } else if (tone === "promotional") {
+                style = "This role offers fast growth, flexible work culture, and attractive rewards.";
+            }
+
+            const extras = [];
+            if (cues.includes("salary")) {
+                extras.push("Earn up to $5000 weekly.");
+            }
+            if (cues.includes("no_experience")) {
+                extras.push("No experience is required.");
+            }
+            if (cues.includes("instant")) {
+                extras.push("Immediate joining is available.");
+            }
+            if (cues.includes("whatsapp")) {
+                extras.push("Contact us directly on WhatsApp or Telegram to apply.");
+            }
+
+            setText([intro, body, style, ...extras].join(" "));
+        };
+
+        buildButton.addEventListener("click", buildPosting);
+
+        safePresetButton.addEventListener("click", () => {
+            toneSelect.value = "professional";
+            locationSelect.value = "hybrid";
+            roleSelect.value = "Data Analyst";
+            cueCheckboxes.forEach((box) => {
+                box.checked = false;
+            });
+            buildPosting();
+        });
+
+        riskyPresetButton.addEventListener("click", () => {
+            toneSelect.value = "urgent";
+            locationSelect.value = "remote";
+            roleSelect.value = "Marketing Associate";
+            cueCheckboxes.forEach((box) => {
+                box.checked = ["salary", "no_experience", "instant", "whatsapp"].includes(box.value);
+            });
+            buildPosting();
+        });
+
+        textarea.addEventListener("input", updateStats);
+        updateStats();
+    </script>
+</body>
+</html>
